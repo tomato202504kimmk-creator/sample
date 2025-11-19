@@ -1,0 +1,16 @@
+#mysql
+
+
+CREATE TABLE `mboard` (
+  `idx` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `code` varchar(20) DEFAULT '',
+  `subject` varchar(255) DEFAULT '',
+  `name` varchar(100) DEFAULT '',
+  `content` mediumtext DEFAULT NULL,
+  `hit` int(11) DEFAULT 0,
+  `imglist` varchar(255) DEFAULT '',
+  `password` varchar(255) DEFAULT NULL,
+  `rdate` datetime DEFAULT NULL,
+  `ip` varchar(100) DEFAULT NULL,
+  PRIMARY KEY (`idx`)
+) ENGINE=InnoDB AUTO_INCREMENT=64 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci

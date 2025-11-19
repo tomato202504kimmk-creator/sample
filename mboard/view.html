@@ -1,0 +1,152 @@
+<?php
+include "config.php";
+include "dbconfig.php";
+
+$idx = (isset($_GET['idx']) && $_GET['idx'] != '' && is_numeric($_GET['idx'])) ? $_GET['idx'] : '';
+if($idx == ''){
+    exit('비정상적인 접근허용 안함');
+}
+$sql = "UPDATE mboard SET hit=hit+1 WHERE idx=:idx";
+$stmt = $conn->prepare($sql);
+$stmt->bindParam(':idx',$idx);
+$stmt->execute();
+
+
+$sql = "SELECT * FROM mboard WHERE idx=:idx";
+$stmt = $conn->prepare($sql);
+$stmt->bindParam(':idx',$idx);
+$stmt->setFetchMode(PDO::FETCH_ASSOC);
+$stmt->execute();
+
+$row = $stmt->fetch();
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><?= $board_title ?></title>
+     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz" crossorigin="anonymous"></script>
+    <style>
+        #bbs_content img{
+            max-width: 100%;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container mt-3 w-50">
+    <h1 class="h1"><?=$board_title ?></h1>
+</div>
+<div class="container my-3 border border-1 w-50 vstack">
+    <div class="p-3">
+        <span class="h3 fw-bolder"><?= $row['subject'] ?></span>
+    </div>
+    <div class="d-flex px-3 border border-top-0 border-start-0 border-end-0 border-bottom-1">
+        <span><?= $row['name'] ?></span>
+        <span class="ms-5 me-auto"><?= $row['hit'] ?>회</span>
+        <span><?= $row['rdate'] ?></span>
+    </div>
+    <div class="p-3" id="bbs_content">
+        <?= $row['content'] ?>
+    </div>
+    <div class="d-flex gap-2 p-3">
+        <button class="btn btn-secondary me-auto" id="btn_list">목록</button>
+        <button class="btn btn-primary ms-auto" data-bs-toggle="modal" data-bs-target="#modal" id="btn_edit">수정</button>
+        <button class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#modal" id="btn_delete">삭제</button>
+    </div>
+</div>
+
+<!--Modal-->
+<div class="modal" id="modal" tabindex="-1">
+  <div class="modal-dialog">
+    <form method="post" name="modal_form" action="./process.php">
+    <input type="hidden" name="mode">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modal_title">Modal title</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+      <input type="password" name="password" class="form-control" id="password" placeholder="비밀번호를 입력해주세요">
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        <button type="button" class="btn btn-primary" id="btn_password_chk">확인 </button>
+      </div>
+    </div>
+    </form>
+  </div>
+</div>
+
+
+<script>
+    const btn_list = document.querySelector("#btn_list");
+    btn_list.addEventListener("click", () => {
+    self.location.href='/list.html?code='+ '&code=' + param['code'];
+    });
+
+    const splited = window.location.search.replace("?","").split(/[=?&]/);
+        let param = {};
+        for (let i = 0; i<splited.length; i++){
+            param[splited[i]] = splited[++i];
+        }   
+    
+    const btn_edit = document.querySelector("#btn_edit");
+    btn_edit.addEventListener("click", () => {
+        const modal_title = document.querySelector("#modal_title");
+        modal_title.textContent = "수정하기";
+        document.modal_form.mode.value = "edit";
+    });
+
+    const btn_delete = document.querySelector("#btn_delete");
+    btn_delete.addEventListener("click", () => {
+        const modal_title = document.querySelector("#modal_title");
+        modal_title.textContent = "삭제하기";
+        document.modal_form.mode.value = "delete";
+    });
+
+    const btn_password_chk = document.querySelector("#btn_password_chk");
+    btn_password_chk.addEventListener("click", () => {
+        const password = document.querySelector("#password");
+        if(password.value == ''){
+            alert('비밀번호를 입력해주세요');
+            password.focus();
+            return false;
+        }
+
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST","./process.php","true");
+        const f1 = new FormData(document.modal_form);
+        f1.append("idx",param["idx"]);
+        f1.append("code",param["code"]);
+        xhr.send(f1);
+        xhr.onload = () => {
+            if(xhr.status == 200){
+                const data = JSON.parse(xhr.responseText);
+                if(data.result == 'edit_success'){
+                    self.location.href = './edit.html?idx=' + param['idx'] + '&code=' + param['code'];
+                }else if(data.result == 'delete_success'){
+                     alert("삭제되엇습니다 ");
+                     self.location.href = './list.html?code=' + param['code'];
+                }else if(data.result == 'wrong_password'){
+                    alert('비밀번호가 틀렸습니다');
+                    password.value = '';
+                    password.focus();
+
+                }
+            }else{  
+                alert("오류 발생");
+            }
+        }
+    });
+
+
+
+
+
+    
+</script>
+</body>
+</html>
